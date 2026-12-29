@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Space Engineers blueprint designer</title>
+<meta name="claude:search" content="A 3D block builder for Space Engineers ships and stations. Pick any vanilla block, or blocks from your own Workshop mods, from a list, place, rotate, paint and mirror them in a 3D view, then download a blueprint the game can load. Also opens existing bp.sbc blueprint files. Similar to a voxel or brick building editor.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<header>
+  <h1>Blueprint designer</h1>
+  <label class="name">Name <input id="name" maxlength="60" autocomplete="off" spellcheck="false"></label>
+  <fieldset id="grid"><legend>Grid</legend>
+    <label><input type="radio" name="grid" value="Large" checked> Large</label><label><input type="radio" name="grid" value="Small"> Small</label></fieldset>
+  <fieldset id="kind"><legend>Type</legend>
+    <label><input type="radio" name="kind" value="ship" checked> Ship</label><label><input type="radio" name="kind" value="station"> Station</label></fieldset>
+  <div class="actions">
+    <button id="new">New</button><button id="import">Import</button><button id="mods">Mods</button><input id="file" type="file" accept=".sbc,.xml" hidden>
+    <button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Y)">Redo</button>
+    <button id="download" class="main">Download blueprint</button>
+  </div>
+</header>
+<main>
+  <section class="side" id="blocks" aria-label="Blocks">
+    <input id="search" type="search" placeholder="Search blocks" aria-label="Search blocks" autocomplete="off">
+    <select id="category" aria-label="Category"></select>
+    <button id="pics" hidden>Show real pictures</button>
+    <div id="list" role="listbox" aria-label="Blocks"></div>
+  </section>
+  <section id="stage" aria-label="3D view">
+    <canvas id="view" tabindex="0" aria-label="The design in 3D"></canvas>
+    <div id="bars"><div id="tools" role="toolbar" aria-label="Tools">
+      <button data-tool="place" title="Place (B)">Place</button><button data-tool="select" title="Select (V)">Select</button><button data-tool="paint" title="Paint (P)">Paint</button><button data-tool="delete" title="Delete (X)">Delete</button><button data-tool="pick" title="Pick block (I)">Pick block</button>
+    </div>
+    <div id="turns" role="toolbar" aria-label="Rotate">
+      <button data-turn="y" title="Turn (R)">Turn</button><button data-turn="x" title="Tip (T)">Tip</button><button data-turn="z" title="Roll (G)">Roll</button><button id="fit" title="Fit view (F)">Fit view</button><button id="paste" title="Paste (Ctrl+V)" disabled>Paste</button><button id="shape" title="Make a circle, oval, ball or dome">Shapes</button>
+    </div>
+    <div id="selection" role="toolbar" aria-label="Selected blocks" hidden>
+      <div><strong id="selcount"></strong><button id="copy" title="Copy (Ctrl+C)">Copy</button><button id="move" title="Move (M)">Move</button><button id="fill">Paint</button><button id="remove" title="Delete (Delete key)">Delete</button></div>
+      <div id="extend" role="group" aria-label="Add a copy in one direction"><strong>Add copy</strong><button data-side="Left">Left</button><button data-side="Right">Right</button><button data-side="Up">Up</button><button data-side="Down">Down</button><button data-side="Forward">Front</button><button data-side="Backward">Back</button></div>
+    </div></div>
+    <div id="marquee" hidden></div><div id="tip" hidden></div>
+    <p id="hint" role="status">Loading blocks…</p>
+  </section>
+  <section class="side" id="info" aria-label="Design details">
+    <h2>Colour</h2>
+    <div class="row"><input id="color" type="color" value="#808080" aria-label="Paint colour"><div id="swatches"></div></div>
+    <h2>Mirror</h2>
+    <div id="mirror"></div>
+    <h2>Floor height</h2>
+    <div class="row"><button id="down" title="Page Down" aria-label="Lower floor">−</button><output id="floor">0</output><button id="up" title="Page Up" aria-label="Raise floor">+</button></div>
+    <h2>Totals</h2>
+    <dl id="totals"></dl>
+    <div id="warning" role="alert" hidden><p></p><button>Show them</button></div>
+    <details id="partsbox"><summary>Parts needed</summary><table id="parts"></table></details>
+    <details><summary>Controls</summary>
+      <dl class="keys">
+        <dt>Left click</dt><dd>Use the tool</dd><dt>Left drag (Place, Paste)</dt><dd>Build a line; Shift fills an area</dd><dt>Drag armor out, then up or down</dt><dd>Build a slope; R turns it</dd><dt>Right click</dt><dd>Delete the block</dd><dt>Right drag</dt><dd>Look around</dd><dt>Middle or Shift+right drag</dt><dd>Move the view</dd><dt>Wheel</dt><dd>Zoom</dd>
+        <dt>Left drag (Select)</dt><dd>Box select; Shift adds</dd><dt>R, T, G</dt><dd>Turn, tip, roll</dd><dt>B V P X I</dt><dd>Place, select, paint, delete, pick</dd>
+        <dt>Ctrl+Z, Ctrl+Y</dt><dd>Undo, redo</dd><dt>Ctrl+A, Ctrl+C, Ctrl+V</dt><dd>Select all, copy, paste</dd><dt>M</dt><dd>Move the selection</dd><dt>Delete, Escape</dt><dd>Delete selection, cancel</dd><dt>F</dt><dd>Fit view</dd><dt>Page Up, Page Down</dt><dd>Floor height</dd>
+      </dl></details>
+    <p class="note" id="saved">Your design is kept in this browser, which can be cleared. Download a copy of anything you want to keep.</p>
+    <p class="note">A fan-made tool, not affiliated with Keen Software House. Your designs stay on your computer.</p>
+  </section>
+</main>
+<dialog id="modswindow" aria-labelledby="modstitle"><h2 id="modstitle">Workshop mods</h2>
+  <p>Show blocks from mods you are subscribed to. The files are read on this computer and are not sent anywhere, though your browser may call it an upload.</p>
+  <p>Steam keeps them inside its library folder, here: <code>steamapps\workshop\content\244850</code>. Pick that folder, or one mod’s folder inside it.</p>
+  <div class="row"><button id="pickmods" class="main">Choose folder</button><input id="modfiles" type="file" webkitdirectory multiple hidden><span id="modstatus" role="status"></span></div>
+  <div id="modrows"></div><p id="modclash" hidden></p>
+  <div class="row end"><button id="modsdone">Done</button></div></dialog>
+<dialog id="picswindow" aria-labelledby="picstitle"><h2 id="picstitle">Real block pictures</h2>
+  <p>Show the game’s own picture of each block. They are read from the game on this computer, kept in this browser, and not sent anywhere, though your browser may call it an upload.</p>
+  <p>Pick this folder in the Steam library that has the game: <code>steamapps\common\SpaceEngineers\Content\Textures\GUI\Icons\Cubes</code></p>
+  <div class="row"><button id="pickpics" class="main">Choose folder</button><input id="picfiles" type="file" webkitdirectory multiple hidden><span id="picstatus" role="status"></span></div>
+  <div class="row end"><button id="picsdone">Done</button></div></dialog>
+<dialog id="shapewindow" aria-labelledby="shapetitle"><form novalidate autocomplete="off"><h2 id="shapetitle">Make a shape</h2>
+  <fieldset><legend>Shape</legend><label><input type="radio" name="shapekind" value="circle" checked> Circle</label><label><input type="radio" name="shapekind" value="oval"> Oval</label><label><input type="radio" name="shapekind" value="ball"> Ball</label><label><input type="radio" name="shapekind" value="dome"> Dome</label></fieldset>
+  <div class="sizes"><label><span id="shapewidthname">Across</span><input id="shapewidth" type="number" min="1" max="200" step="1" value="15"></label><label id="shapelengthrow"><span>Length</span><input id="shapelength" type="number" min="1" max="200" step="1" value="21"></label><label><span>Height</span><input id="shapeheight" type="number" min="1" max="200" step="1" value="1"></label></div>
+  <p class="note">Sizes are in blocks. <span id="shapeheighthint"></span></p>
+  <fieldset><legend>Armor</legend><label><input type="radio" name="shapeblock" value="Light armor" checked> Light</label><label><input type="radio" name="shapeblock" value="Heavy armor"> Heavy</label></fieldset>
+  <div class="ticks"><label><input id="shapesmooth" type="checkbox" checked> Smooth the outside with slopes</label><label><input id="shapehollow" type="checkbox" checked> Hollow</label><label id="shapewallrow"><span>Wall thickness</span><input id="shapewall" type="number" min="1" max="100" step="1" value="1"></label></div>
+  <p id="shapecount" role="status"></p>
+  <div class="row end"><button type="button" id="shapecancel">Cancel</button><button id="shapeplace" class="main">Place it</button></div></form></dialog>
+<dialog id="dialog"><form method="dialog"><h2></h2><div class="body"></div><div class="row end"></div></form></dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
