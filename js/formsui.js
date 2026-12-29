@@ -1,5 +1,5 @@
 // The Shapes window: pick a round shape, enter its size, and carry it to where it should go.
-import { makeShape } from './forms.js';
+import { makeShape, SIDE_MOST } from './forms.js';
 const $ = id => document.getElementById(id), METRES = { Large: 2.5, Small: 0.5 };
 
 export class ShapesWindow {
@@ -13,7 +13,7 @@ export class ShapesWindow {
   start(kind) {
     const w = Number($('shapewidth').value) || 15, round = kind === 'ball' || kind === 'dome';
     if (round || this.round) $('shapeheight').value = kind === 'ball' ? w : kind === 'dome' ? Math.ceil(w / 2) : 1;
-    $('shapelength').value = kind === 'oval' ? Math.min(200, Math.round(w * 1.4)) : w; this.round = round;
+    $('shapelength').value = kind === 'oval' ? Math.round(w * (w * 1.4 > SIDE_MOST ? 0.7 : 1.4)) : w; this.round = round;
   }
   draw() {
     const pick = n => $('shapewindow').querySelector(`[name=${n}]:checked`).value, num = id => $(id).value.trim() === '' ? NaN : Number($(id).value);

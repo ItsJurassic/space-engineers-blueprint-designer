@@ -46,6 +46,8 @@ export class View {
   // Draws once on the next frame, however many times it is asked.
   draw() { if (!this._due) { this._due = true; requestAnimationFrame(() => { this._due = false; this._render(); }); } }
   _aim() {
+    // From far off, a line around every block would paint the whole thing black.
+    this.line.opacity = 0.6 * Math.max(0, Math.min(1, (300 - this.distance) / 220)); this.line.visible = this.line.opacity > 0;
     const c = Math.cos(this.pitch), p = [Math.sin(this.yaw) * c, Math.sin(this.pitch), Math.cos(this.yaw) * c].map((v, i) => v * this.distance + this.target[i]);
     this.camera.position.set(...p); this.camera.lookAt(...this.target); this.camera.updateMatrixWorld();
     this.sun.position.set(p[0] + this.distance * 0.4, p[1] + this.distance, p[2]); this.sun.target.position.set(...this.target); this.sun.target.updateMatrixWorld();
@@ -56,6 +58,8 @@ export class View {
     const k = this.distance * 0.0011, e = this.camera.matrixWorld.elements;
     this.target = this.target.map((t, i) => t - e[i] * dx * k + e[4 + i] * dy * k); this.draw();
   }
+  // Backs away until something this many blocks across fits in sight. Never moves closer.
+  makeRoom(size) { if (this.distance < size * 1.3) { this.distance = Math.min(1500, size * 1.3); this.draw(); } }
   zoom(f) { this.distance = Math.max(2, Math.min(1500, this.distance * f)); this.draw(); }
   frame() {
     const box = this.design?.bounds();

@@ -514,7 +514,7 @@ try {
   modsWindow = new ModsWindow({ el, data, ask, get: () => mods, use: useMods, clashes: () => onlyOn(mods).clashes, blockName: k => catalog.get(k)?.name ?? k, relabel: (id, label) => { mods = mods.map(m => m.id === id ? { ...m, label } : m); saveMods(mods); drawList(); } });
   design = draft ? Design.restore(catalog, draft) : new Design(catalog, { grid: 'Large', name: 'My blueprint' });
   picturesWindow = new PicturesWindow({ use: async got => { pictures = new Map([...pictures, ...got]); showPictures(); return savePictures(pictures); } });
-  shapesWindow = new ShapesWindow({ blocks: data.blocks, armor, grid: () => design.grid, block: () => catalog.get(current), carry: items => { setTool('paste'); carried = { items: items.map(t => ({ ...t, color: [...color] })), spots: [], shape: true }; hover(); say('Point where it should go and click. R, T and G turn it, so a circle can stand up. Escape stops.'); } });
+  shapesWindow = new ShapesWindow({ blocks: data.blocks, armor, grid: () => design.grid, block: () => catalog.get(current), carry: items => { setTool('paste'); carried = { items: items.map(t => ({ ...t, color: [...color] })), spots: [], shape: true }; view.makeRoom(Math.max(...spanOf(items))); hover(); say('Point where it should go and click. R, T and G turn it, so a circle can stand up. Escape stops.'); } });
   drawCategories(); current = firstBlock(); showPictures();
   $('name').value = design.name; wire(); setColor(color); changed(false); setTool('place'); view.frame();
   const lost = draft ? draft.lost + draft.items.length - design.blocks.size : 0;

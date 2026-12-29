@@ -53,7 +53,7 @@ export function rampRoom(from, { axis, side, run, rise, steps, support = 'Down' 
   return steps;
 }
 
-export const SHAPE_MOST = 10000, SIDE_MOST = 200;
+export const SHAPE_MOST = 25000, SIDE_MOST = 400;
 // Blocks of a round shape in a box of the given size, or { problem } in words. Kinds: round (a disc or tube), ball, dome.
 export function makeShape(set, { kind, width, length, height, hollow, wall, smooth }) {
   if (!set) return { problem: 'A mod that is on changes the size of the armor blocks, so shapes cannot be made.' };
@@ -62,6 +62,9 @@ export function makeShape(set, { kind, width, length, height, hollow, wall, smoo
   if ([...dims, ...(hollow ? [wall] : [])].some(n => !Number.isInteger(n))) return { problem: 'Use whole numbers of blocks.' };
   if (dims.some(n => n > SIDE_MOST)) return { problem: `The most is ${SIDE_MOST} blocks each way.` };
   const [w, h, l] = dims, flat = kind === 'round', at = (x, y, z) => (y * l + z) * w + x, box = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < w && y < h && z < l;
+  // Says no to hopeless sizes at once, going by the blocks it must have at the very least, instead of working through millions of cells.
+  const seen = (a, b, across) => a * b * Math.PI / 4 * (across < 8 ? 1 : 2), least = flat ? 0 : !hollow ? w * h * l * Math.PI / 6 : Math.max(kind === 'dome' ? seen(w, l, 1) : seen(w, l, h), kind === 'dome' ? 0 : Math.max(seen(w, h, l), seen(l, h, w)));
+  if (least * 0.85 > SHAPE_MOST) return tooMany();
   // How far out a cell's middle is, 1 being the edge of a shape that is `in` smaller all round.
   const out = (x, y, z, by) => {
     const part = (v, n, half) => { const r = (half ? n : n / 2) - by, d = Math.abs(v + 0.5 - (half ? 0 : n / 2)); return r > 0 ? (d / r) ** 2 : d ? Infinity : 0; };
@@ -76,7 +79,7 @@ export function makeShape(set, { kind, width, length, height, hollow, wall, smoo
   const cells = [], near = flat ? [0] : [-1, 0, 1];
   const inner = (x, y, z) => { if (out(x, y, z, wall) > 1) return false; for (const a of [-1, 0, 1]) for (const b of near) for (const c of [-1, 0, 1]) if (!has(x + a, y + b, z + c)) return false; return true; };
   for (let y = 0; y < deep; y++) for (let z = 0; z < l; z++) for (let x = 0; x < w; x++) if (full[at(x, y, z)] && !(hollow && inner(x, y, z))) { cells.push([x, y, z, null]); if (cells.length * (flat ? h : 1) > SHAPE_MOST * 1.5) return tooMany(); }
-  if (smooth) cells.push(...(flat ? smoothRing(set, w, l, has) : smoothBall(set, w, h, l, box, has)));
+  if (smooth) for (const c of flat ? smoothRing(set, w, l, has) : smoothBall(set, w, h, l, box, has)) cells.push(c);
   const cube = { key: set.Box.key, f: 'Forward', u: 'Up' }, items = [];
   if (cells.length * (flat ? h : 1) > SHAPE_MOST) return tooMany();
   for (let i = 0; i < (flat ? h : 1); i++) for (const [x, y, z, piece] of cells) items.push({ ...(piece ?? cube), min: [x, y + i, z] });
